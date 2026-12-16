@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gelang_app/core/api.dart';
 import 'package:gelang_app/core/colors.dart';
 import 'package:gelang_app/core/helpers.dart';
 import 'package:gelang_app/data/app_data.dart';
@@ -6,11 +7,37 @@ import 'package:gelang_app/data/models.dart';
 import 'package:gelang_app/pages/builder_page.dart';
 import 'package:gelang_app/pages/checkout_page.dart';
 import 'package:gelang_app/widgets/asset_pic.dart';
+import 'package:gelang_app/widgets/charm_image.dart';
 import 'package:gelang_app/widgets/common_widgets.dart';
 
-class DetailDesainPage extends StatelessWidget {
+class DetailDesainPage extends StatefulWidget {
   final Desain desain;
   const DetailDesainPage({super.key, required this.desain});
+
+  @override
+  State<DetailDesainPage> createState() => _DetailDesainPageState();
+}
+
+class _DetailDesainPageState extends State<DetailDesainPage> {
+  Desain get desain => widget.desain;
+
+  @override
+  void initState() {
+    super.initState();
+    // pastikan data charm (gambar) sudah termuat dari server
+    if (Api.produk.isEmpty) {
+      Api.muatProduk().then((_) {
+        if (mounted) setState(() {});
+      }).catchError((_) {});
+    }
+  }
+
+  Produk? _cari(int id) {
+    for (final p in Api.produk) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
 
   void _tambahKeranjang(BuildContext context) {
     final idx = keranjang.indexWhere((c) => c.desain == desain);
@@ -67,10 +94,14 @@ class DetailDesainPage extends StatelessWidget {
           Text(desain.nama, style: const TextStyle(fontSize: 10)),
           const SizedBox(height: 10),
           Row(
-            children: const [
-              Text('Tanggal', style: TextStyle(fontSize: 10)),
-              Spacer(),
-              Text('09/11/2026', style: TextStyle(fontSize: 10)),
+            children: [
+              const Text('Tanggal', style: TextStyle(fontSize: 10)),
+              const Spacer(),
+              Text(
+                  '${DateTime.now().day.toString().padLeft(2, '0')}/'
+                  '${DateTime.now().month.toString().padLeft(2, '0')}/'
+                  '${DateTime.now().year}',
+                  style: const TextStyle(fontSize: 10)),
             ],
           ),
           const SizedBox(height: 14),
@@ -84,10 +115,9 @@ class DetailDesainPage extends StatelessWidget {
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
             childAspectRatio: 1.3,
-            children: List.generate(
-              6,
-              (i) => _kotak(CharmTile(index: i, iconSize: 22)),
-            ),
+            children: desain.charmIds
+                .map((id) => _kotak(CharmImage(produk: _cari(id), iconSize: 22)))
+                .toList(),
           ),
           const SizedBox(height: 22),
           Row(
